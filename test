@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tactical Game-UI Narrative Log</title>
+  <!-- Load Tailwind CSS for responsive layout utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Game-UI Fonts: 'Chakra Petch' & 'Rajdhani' for HUD headers/names, 'Exo 2' for dialogue -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,500&family=Exo+2:ital,wght@0,400;0,500;0,600;1,400&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            hud: ['"Chakra Petch"', 'sans-serif'],
+            display: ['"Rajdhani"', 'sans-serif'],
+            body: ['"Exo 2"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =====================================================================
+       DARK GAME-UI THEME & TACTICAL BACKGROUND
+       ===================================================================== */
+    :root {
+      --bg-void: #08090d;
+      --bg-panel: #0f1219;
+      --bg-panel-elevated: #141822;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: #e2e8f0;
+      font-family: 'Exo 2', sans-serif;
+      /* Subtle tactical micro-grid + scanline ambiance */
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.06) 0%, transparent 55%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      background-position: center top;
+    }
+
+    /* =====================================================================
+       UNIFIED GAME-UI RECTANGLE PANEL
+       Combines 1:1 Portrait, Nameplate, and Dialogue inside ONE decorated box.
+       ===================================================================== */
+    .game-panel {
+      --accent: #64748b;
+      --accent-glow: rgba(100, 116, 139, 0.22);
+      --stripe-tint: rgba(148, 163, 184, 0.045);
+      --panel-bg: linear-gradient(135deg, rgba(19, 23, 34, 0.96) 0%, rgba(12, 15, 22, 0.98) 100%);
+
+      position: relative;
+      background: var(--panel-bg);
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, rgba(255, 255, 255, 0.08));
+      box-shadow:
+        0 10px 28px -10px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        0 0 20px -8px var(--accent-glow);
+      /* Chamfered top-right and bottom-left corners for a sci-fi/tactical RPG silhouette */
+      clip-path: polygon(
+        0 0,
+        calc(100% - 16px) 0,
+        100% 16px,
+        100% 100%,
+        16px 100%,
+        0 calc(100% - 16px)
+      );
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .game-panel:hover {
+      border-color: color-mix(in srgb, var(--accent) 60%, rgba(255, 255, 255, 0.15));
+      box-shadow:
+        0 12px 32px -8px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 0 24px -6px var(--accent-glow);
+    }
+
+    /* Protagonist mirrors the chamfered corners (top-left & bottom-right) */
+    .game-panel.protagonist {
+      clip-path: polygon(
+        16px 0,
+        100% 0,
+        100% calc(100% - 16px),
+        calc(100% - 16px) 100%,
+        0 100%,
+        0 16px
+      );
+    }
+
+    /* Decorative Diagonal Hazard / Tech Stripes Overlay */
+    .game-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--stripe-tint) 0px,
+        var(--stripe-tint) 6px,
+        transparent 6px,
+        transparent 14px
+      );
+      mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.2) 55%, rgba(0, 0, 0, 0.75) 100%);
+      -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.2) 55%, rgba(0, 0, 0, 0.75) 100%);
+    }
+
+    /* Glowing Edge Accent Bar (Left for standard characters, Right for protagonist) */
+    .game-panel::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 16px;
+      left: 0;
+      width: 4px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      pointer-events: none;
+    }
+
+    .game-panel.protagonist::after {
+      left: auto;
+      right: 0;
+      top: 0;
+      bottom: 16px;
+    }
+
+    /* Narrator full-width top/bottom subtle accent */
+    .game-panel.narrator::after {
+      top: 0;
+      bottom: 16px;
+      width: 3px;
+      opacity: 0.75;
+    }
+
+    /* =====================================================================
+       CHARACTER COLOR THEMES (Add or customize characters easily here!)
+       ===================================================================== */
+    /* 1. Narrator — Cool Slate Gray */
+    .theme-narrator {
+      --accent: #64748b;
+      --accent-glow: rgba(100, 116, 139, 0.18);
+      --stripe-tint: rgba(148, 163, 184, 0.055);
+      --panel-bg: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(16, 18, 25, 0.98) 100%);
+    }
+
+    /* 2. Elena Vance — Tactical Cyan / Teal */
+    .theme-elena {
+      --accent: #14b8a6;
+      --accent-glow: rgba(20, 184, 166, 0.28);
+      --stripe-tint: rgba(20, 184, 166, 0.065);
+    }
+
+    /* 3. Kael Mercer (Protagonist) — Electric Indigo / Violet */
+    .theme-protagonist {
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.32);
+      --stripe-tint: rgba(99, 102, 241, 0.075);
+    }
+
+    /* 4. Marcus Reed — Hazard Amber / Gold */
+    .theme-marcus {
+      --accent: #f59e0b;
+      --accent-glow: rgba(245, 158, 11, 0.28);
+      --stripe-tint: rgba(245, 158, 11, 0.065);
+    }
+
+    /* 5. Extra Ready-to-Use Theme: Crimson / Rose */
+    .theme-crimson {
+      --accent: #f43f5e;
+      --accent-glow: rgba(244, 63, 94, 0.28);
+      --stripe-tint: rgba(244, 63, 94, 0.065);
+    }
+
+    /* =====================================================================
+       1:1 PORTRAIT FRAME & HUD ACCENTS
+       ===================================================================== */
+    .avatar-frame {
+      position: relative;
+      border: 1.5px solid color-mix(in srgb, var(--accent) 65%, #ffffff 15%);
+      box-shadow:
+        inset 0 0 12px rgba(0, 0, 0, 0.65),
+        0 0 14px -4px var(--accent-glow);
+      background-color: #090b10;
+    }
+
+    /* Small decorative diagonal stripe header bar inside the nameplate row */
+    .hud-stripe-bar {
+      height: 6px;
+      flex: 1;
+      min-width: 24px;
+      opacity: 0.45;
+      background-image: repeating-linear-gradient(
+        -55deg,
+        var(--accent) 0px,
+        var(--accent) 3px,
+        transparent 3px,
+        transparent 7px
+      );
+    }
+
+    .accent-text {
+      color: color-mix(in srgb, var(--accent) 82%, #ffffff 18%);
+    }
+
+    .accent-badge {
+      background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      color: color-mix(in srgb, var(--accent) 85%, #ffffff 15%);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-white">
+
+  <!-- =====================================================================
+       TACTICAL GAME-UI TOP HUD BAR
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-[#08090d]/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Chapter & Archive Indicator -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-2.5 h-8 bg-indigo-500 shadow-[0_0_12px_rgba(99,102,241,0.7)] shrink-0"></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-hud text-[11px] font-semibold uppercase tracking-[0.2em] text-indigo-400">
+              ARCHIVE // CH.01
+            </span>
+            <span class="hidden sm:inline-block text-[10px] font-hud px-1.5 py-0.5 bg-slate-800/90 text-slate-400 border border-slate-700/70">
+              LOG_PLAYBACK
+            </span>
+          </div>
+          <h1 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-slate-100 truncate">
+            Echoes at Station Nine
+          </h1>
+        </div>
+      </div>
+
+      <!-- Compact HUD Telemetry Decor + Auto-Scroll / Top Button -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="hidden sm:flex flex-col items-end font-hud text-[10px] leading-tight text-slate-500 uppercase tracking-widest">
+          <span>SECTOR: 09-LOWER</span>
+          <span class="text-emerald-400/80">● REC_SYNC</span>
+        </div>
+        <button
+          id="scroll-top-btn"
+          type="button"
+          title="Return to top of log"
+          class="font-hud text-xs uppercase tracking-wider px-3 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 hover:border-indigo-500/60 transition-colors cursor-pointer"
+        >
+          ▲ TOP
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN STORY LOG CONTAINER
+       Holds all unified rectangular dialogue & narration panels.
+       ===================================================================== -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-6 py-7 sm:py-10">
+    <div id="novel-container" class="flex flex-col gap-4 sm:gap-5">
+
+      <!-- =================================================================
+           1. NARRATOR RECTANGLE (Gray Game-UI Panel)
+           No portrait; full-width unified rectangle with gray diagonal stripes.
+           ================================================================= -->
+      <div class="game-panel narrator theme-narrator p-4 sm:p-5">
+        <div class="relative z-10 flex flex-col gap-2">
+          <!-- Top HUD Header inside the rectangle -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 bg-slate-400 rotate-45"></span>
+              <span class="font-hud text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                NARRATION // ENV.01
+              </span>
+            </div>
+            <div class="hud-stripe-bar max-w-[120px] sm:max-w-[180px]"></div>
+          </div>
+
+          <!-- Narrative Body Text -->
+          <p class="text-slate-300 text-sm sm:text-[15.5px] leading-relaxed italic">
+            Rain hammered a steady, metallic rhythm against the reinforced blast-glass of Platform Nine. Beyond the fogged panes, the mag-lev rails vanished into the neon haze of the lower district.
+          </p>
+        </div>
+      </div>
+
+      <!-- =================================================================
+           2. STANDARD CHARACTER RECTANGLE (Unified Box: Left 1:1 Img + Name + Dialog)
+           Character: Elena Vance (Teal / Cyan Theme)
+           ================================================================= -->
+      <div class="game-panel character theme-elena p-3.5 sm:p-4">
+        <div class="relative z-10 flex items-start gap-3.5 sm:gap-4">
+          <!-- 1:1 Character Portrait on the Far Left INSIDE the Rectangle -->
+          <div class="avatar-frame w-16 h-16 sm:w-20 sm:h-20 aspect-square shrink-0 overflow-hidden">
+            <img
+              src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230b2928'/><path d='M0 0 L100 100 M100 0 L0 100' stroke='%2314b8a6' stroke-opacity='0.15' stroke-width='2'/><circle cx='50' cy='38' r='17' fill='%235eead4'/><path d='M20 90c0-18 13-29 30-29s30 11 30 29' fill='%232dd4bf'/></svg>"
+              onerror="this.src='https://placehold.co/160x160/0f2928/2dd4bf?text=ELENA'"
+              alt="Elena Vance"
+              class="w-full h-full object-cover"
+            />
+          </div>
+
+          <!-- Right Side Inside Rectangle: Nameplate Header + Dialogue Text -->
+          <div class="flex-1 min-w-0 flex flex-col">
+            <!-- Nameplate Row with Game-UI Stripes & Tag -->
+            <div class="flex items-center gap-2.5 pb-1.5 mb-2 border-b border-teal-500/20">
+              <span class="font-display text-base sm:text-lg font-bold uppercase tracking-wider accent-text leading-none">
+                Elena Vance
+              </span>
+              <span class="accent-badge font-hud text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 leading-none">
+                UNIT-04
+              </span>
+              <div class="hud-stripe-bar hidden xs:block sm:block"></div>
+            </div>
+
+            <!-- Dialogue Text -->
+            <p class="text-slate-100 text-sm sm:text-[15.5px] leading-relaxed">
+              “You’re twenty minutes behind schedule, and the last southbound express already cleared the relay. Tell me you at least secured the decryption core.”
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================
+           3. PROTAGONIST RECTANGLE (Unified Box: Right 1:1 Img + Name + Dialog)
+           Uses `flex-row-reverse` inside the single rectangle so the 1:1 image
+           sits on the far right while name & text align cleanly to the left of it.
+           Character: Kael Mercer (Protagonist — Electric Indigo Theme)
+           ================================================================= -->
+      <div class="game-panel character protagonist theme-protagonist p-3.5 sm:p-4">
+        <div class="relative z-10 flex flex-row-reverse items-start gap-3.5 sm:gap-4">
+          <!-- 1:1 Protagonist Portrait on the Far Right INSIDE the Rectangle -->
+          <div class="avatar-frame w-16 h-16 sm:w-20 sm:h-20 aspect-square shrink-0 overflow-hidden">
+            <img
+              src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23161836'/><path d='M0 0 L100 100 M100 0 L0 100' stroke='%236366f1' stroke-opacity='0.18' stroke-width='2'/><circle cx='50' cy='38' r='17' fill='%23a5b4fc'/><path d='M20 90c0-18 13-29 30-29s30 11 30 29' fill='%23818cf8'/></svg>"
+              onerror="this.src='https://placehold.co/160x160/1e1b4b/818cf8?text=KAEL'"
+              alt="Kael Mercer"
+              class="w-full h-full object-cover"
+            />
+          </div>
+
+          <!-- Left Side Inside Rectangle: Right-Aligned Nameplate + Dialogue Text -->
+          <div class="flex-1 min-w-0 flex flex-col">
+            <!-- Mirrored Nameplate Row -->
+            <div class="flex flex-row-reverse items-center gap-2.5 pb-1.5 mb-2 border-b border-indigo-500/25">
+              <span class="font-display text-base sm:text-lg font-bold uppercase tracking-wider accent-text leading-none">
+                Kael Mercer
+              </span>
+              <span class="accent-badge font-hud text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 leading-none">
+                CMDR
+              </span>
+              <div class="hud-stripe-bar hidden xs:block sm:block"></div>
+            </div>
+
+            <!-- Protagonist Dialogue Text -->
+            <p class="text-slate-100 text-sm sm:text-[15.5px] leading-relaxed text-left sm:text-right">
+              “Relax. Security sweeps doubled around the archive spire, so I routed through the maintenance tunnels. It’s right here—intact and completely off-grid.”
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================
+           4. SECOND SIDE CHARACTER RECTANGLE (Hazard Amber / Gold Theme)
+           Character: Marcus Reed
+           ================================================================= -->
+      <div class="game-panel character theme-marcus p-3.5 sm:p-4">
+        <div class="relative z-10 flex items-start gap-3.5 sm:gap-4">
+          <!-- 1:1 Portrait on the Far Left -->
+          <div class="avatar-frame w-16 h-16 sm:w-20 sm:h-20 aspect-square shrink-0 overflow-hidden">
+            <img
+              src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23291d0a'/><path d='M0 0 L100 100 M100 0 L0 100' stroke='%23f59e0b' stroke-opacity='0.18' stroke-width='2'/><circle cx='50' cy='38' r='17' fill='%23fcd34d'/><path d='M20 90c0-18 13-29 30-29s30 11 30 29' fill='%23fbbf24'/></svg>"
+              onerror="this.src='https://placehold.co/160x160/291d0a/fbbf24?text=MARCUS'"
+              alt="Marcus Reed"
+              class="w-full h-full object-cover"
+            />
+          </div>
+
+          <!-- Right Side Inside Rectangle -->
+          <div class="flex-1 min-w-0 flex flex-col">
+            <div class="flex items-center gap-2.5 pb-1.5 mb-2 border-b border-amber-500/20">
+              <span class="font-display text-base sm:text-lg font-bold uppercase tracking-wider accent-text leading-none">
+                Marcus Reed
+              </span>
+              <span class="accent-badge font-hud text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 leading-none">
+                RECON
+              </span>
+              <div class="hud-stripe-bar hidden xs:block sm:block"></div>
+            </div>
+
+            <p class="text-slate-100 text-sm sm:text-[15.5px] leading-relaxed">
+              “Cut the chatter. Two operatives have been watching the mezzanine stairwell for the past five minutes—and they aren’t wearing station uniforms.”
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================
+           5. NARRATOR RECTANGLE (Gray Game-UI Panel)
+           ================================================================= -->
+      <div class="game-panel narrator theme-narrator p-4 sm:p-5">
+        <div class="relative z-10 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 bg-slate-400 rotate-45"></span>
+              <span class="font-hud text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                NARRATION // ENV.02
+              </span>
+            </div>
+            <div class="hud-stripe-bar max-w-[120px] sm:max-w-[180px]"></div>
+          </div>
+
+          <p class="text-slate-300 text-sm sm:text-[15.5px] leading-relaxed italic">
+            A heavy tactical boot scraped against wet concrete near the turnstile. Kael’s hand slipped into his coat pocket, fingers locking around the cold steel cylinder just as the overhead fluorescent strip flickered once—and died.
+          </p>
+        </div>
+      </div>
+
+      <!-- =================================================================
+           6. PROTAGONIST RECTANGLE (Right 1:1 Portrait)
+           ================================================================= -->
+      <div class="game-panel character protagonist theme-protagonist p-3.5 sm:p-4">
+        <div class="relative z-10 flex flex-row-reverse items-start gap-3.5 sm:gap-4">
+          <div class="avatar-frame w-16 h-16 sm:w-20 sm:h-20 aspect-square shrink-0 overflow-hidden">
+            <img
+              src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23161836'/><path d='M0 0 L100 100 M100 0 L0 100' stroke='%236366f1' stroke-opacity='0.18' stroke-width='2'/><circle cx='50' cy='38' r='17' fill='%23a5b4fc'/><path d='M20 90c0-18 13-29 30-29s30 11 30 29' fill='%23818cf8'/></svg>"
+              onerror="this.src='https://placehold.co/160x160/1e1b4b/818cf8?text=KAEL'"
+              alt="Kael Mercer"
+              class="w-full h-full object-cover"
+            />
+          </div>
+
+          <div class="flex-1 min-w-0 flex flex-col">
+            <div class="flex flex-row-reverse items-center gap-2.5 pb-1.5 mb-2 border-b border-indigo-500/25">
+              <span class="font-display text-base sm:text-lg font-bold uppercase tracking-wider accent-text leading-none">
+                Kael Mercer
+              </span>
+              <span class="accent-badge font-hud text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 leading-none">
+                CMDR
+              </span>
+              <div class="hud-stripe-bar hidden xs:block sm:block"></div>
+            </div>
+
+            <p class="text-slate-100 text-sm sm:text-[15.5px] leading-relaxed text-left sm:text-right">
+              “Grab the case, Elena. We’re taking the service catwalk—move!”
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- =====================================================================
+         END OF LOG FOOTER DECORATION
+         ===================================================================== -->
+    <footer class="mt-10 pt-5 border-t border-slate-800/80 flex items-center justify-between font-hud text-[11px] uppercase tracking-[0.2em] text-slate-500">
+      <span>// END_OF_TRANSMISSION</span>
+      <span class="text-slate-600">SYS.VER 2.4</span>
+    </footer>
+  </main>
+
+  <!-- =====================================================================
+       MINIMAL VANILLA JAVASCRIPT (Smooth Scroll-to-Top Control)
+       ===================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const scrollTopBtn = document.getElementById('scroll-top-btn');
+      if (scrollTopBtn) {
+        scrollTopBtn.addEventListener('click', () => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+    });
+  </script>
+</body>
+</html>
